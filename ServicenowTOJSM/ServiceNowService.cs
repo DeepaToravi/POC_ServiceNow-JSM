@@ -385,6 +385,18 @@ namespace ServiceNow.Application.Implementation
 
                             ServiceNowFieldMapping(dictfields, task, taskType, users, taskObj, datatypeMapping, dictStatus, serviceNowFieldsInfo.result.fields, dictPriority, ref sourceFields, ref sourceAttachmentsDict, ref imageAttachments, ref descriptiveFields);
 
+                            if (configurations.isRevisionMigration)
+                            {
+                                var revisions = GetTaskHistory(taskObj["sys_id"].value);
+
+                                if (revisions != null && revisions.Count > 0)
+                                {
+                                    if (sourceFields.Count > 0)
+                                    {
+                                        sourceFields[0]["History"] = revisions;
+                                    }
+                                }
+                            }
                             if (attachments != null && attachments.result != null && attachments.result.Count > 0)
                             {
                                 Attachments tempAttacments = new Attachments();
@@ -651,5 +663,52 @@ namespace ServiceNow.Application.Implementation
 
             return mediaLinks;
         }
+
+
+        private List<Dictionary<string, object>> GetTaskHistory(string sysId)
+        {
+            List<Dictionary<string, object>> revisions = new();
+
+            try
+            {
+                string historyUrl =
+                    $"{credentials.source_url.TrimEnd('/')}/api/now/table/sys_audit?sysparm_query=documentkey={sysId}";
+
+                var response = apiService.GetAsync(historyUrl).GetAwaiter().GetResult();
+
+                if (!string.IsNullOrEmpty(response))
+                {
+                    JObject auditData = JsonConvert.DeserializeObject<JObject>(response);
+
+                    if (auditData["result"] != null)
+                    {
+                        foreach (var item in auditData["result"])
+                        {
+                            revisions.Add(new Dictionary<string, object>
+                            {
+                                ["FieldName"] = item["fieldname"]?.ToString(),
+                                ["OldValue"] = item["oldvalue"]?.ToString(),
+                                ["NewValue"] = item["newvalue"]?.ToString(),
+                                ["UpdatedBy"] = item["user"]?.ToString(),
+                                ["UpdatedOn"] = item["sys_created_on"]?.ToString()
+                            });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogException(ex);
+            }
+
+            return revisions;
+        }
+
+
     }
+
 }
+
+
+
+

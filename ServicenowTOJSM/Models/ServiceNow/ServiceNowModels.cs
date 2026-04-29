@@ -25,6 +25,8 @@ namespace Models.ServiceNow
         public string query { get; set; }
         public bool isBatchMigration { get; set; }
         public int batchSize { get; set; }
+        public bool isRevisionMigration { get; set; }
+
     }
 
     public class Tasks

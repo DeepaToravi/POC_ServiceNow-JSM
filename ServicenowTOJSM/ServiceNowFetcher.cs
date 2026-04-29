@@ -147,7 +147,9 @@ namespace ServiceNowConsoleFetch
                     ["isQueryBased"] = false,
                     ["query"] = "",
                     ["isBatchMigration"] = false,
-                    ["batchSize"] = 0
+                    ["batchSize"] = 0,
+                    ["isRevisionMigration"] = true
+
                 }
             };
 
